@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7e9ed">
+<link rel="manifest" href="manifest.webmanifest">
+<title>네일 타임 매니저</title>
+<style>
+:root{--pink:#d98ca4;--bg:#fff9fb;--ink:#342b30;--line:#f0dce3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+main{max-width:620px;margin:auto;padding:22px 16px 40px}
+h1{font-size:25px;margin:8px 0 4px}.sub{color:#8b747e;font-size:13px;margin-bottom:20px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 16px #8e52600b}
+label{font-size:13px;color:#806d75;display:block;margin:10px 0 6px}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:#fff}
+.row{display:flex;gap:9px}.row>*{flex:1}
+button{border:0;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:700;background:#f5e4ea;color:#6d3e50}
+button.primary{background:var(--pink);color:white}.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{flex:1;min-width:120px}.big{font-size:28px;font-weight:800;margin:8px 0}
+.muted{color:#9a8790;font-size:13px}.amount{font-size:22px;font-weight:800}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f5e9ed;font-size:14px}
+.item:last-child{border:0}.danger{background:#fae6e6;color:#a33}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#fff4f7;padding:13px;border-radius:13px}
+.stat b{display:block;font-size:21px;margin-top:5px}
+button:disabled{opacity:.45}
+</style>
+</head>
+<body><main>
+<h1>네일 타임 매니저 💅</h1><div class="sub">시술 시간과 추가금액을 간편하게 기록해요</div>
+<section class="card">
+<label>기본 시술명</label><input id="service" placeholder="예: 원톤 젤네일">
+<div class="row"><div><label>기본 금액 (원)</label><input id="base" type="number" inputmode="numeric" placeholder="예: 50000"></div><div><label>예상 시술 시간 (분)</label><input id="minutes" type="number" inputmode="numeric" placeholder="예: 80"></div></div>
+<div class="btns" style="margin-top:14px"><button class="primary" id="start">시술 시작</button><button id="finish" disabled>시술 종료·결제</button></div>
+<div class="big" id="elapsed">00:00:00</div><div class="muted" id="estimate">예상 종료 시간: -</div>
+</section>
+<section class="card">
+<b>추가 시술 빠른 추가</b><p class="muted">버튼을 누르면 금액과 예상 시간이 자동으로 더해져요.</p>
+<div class="btns"><button id="wrap">랩핑 +5,000원 · 10분</button><button id="extend">연장 1개 +8,000원 · 10분</button></div>
+<div id="addons" style="margin-top:10px"><div class="muted">추가 시술 내역이 없어요.</div></div>
+</section>
+<section class="card">
+<div class="row"><div><div class="muted">현재 결제 예상액</div><div class="amount" id="total">0원</div></div><div><div class="muted">예상 총 소요시간</div><div class="amount" id="totalmins">0분</div></div></div>
+</section>
+<section class="card">
+<b>매출 기록</b><div class="stats" style="margin-top:12px"><div class="stat"><span class="muted">오늘 매출</span><b id="today">0원</b></div><div class="stat"><span class="muted">이번 달 매출</span><b id="month">0원</b></div></div>
+<div id="history" style="margin-top:12px"></div><button class="danger" id="clear" style="width:100%;margin-top:12px">기록 전체 삭제</button>
+</section>
+<p class="muted">기록은 현재 아이폰 브라우저에 저장돼요. 브라우저 데이터 삭제 시 사라질 수 있어요.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let session=null, addons=[], records=JSON.parse(localStorage.getItem('nailRecords')||'[]'), tick=null;
+const money=n=>(Number(n)||0).toLocaleString('ko-KR')+'원';
+function save(){localStorage.setItem('nailRecords',JSON.stringify(records));renderStats()}
+function elapsed(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':')}
+function totals(){return {price:(Number($('base').value)||0)+addons.reduce((a,x)=>a+x.price,0),mins:(Number($('minutes').value)||0)+addons.reduce((a,x)=>a+x.mins,0)}}
+function render(){
+ let t=totals();$('total').textContent=money(t.price);$('totalmins').textContent=t.mins+'분';
+ $('addons').innerHTML=addons.length?addons.map((a,i)=>`<div class="item"><span>${a.name} ${a.count>1?'×'+a.count:''}<br><small class="muted">${a.started?'측정 중':'추가됨'}</small></span><span>${money(a.price)}<br><button data-stop="${i}" style="padding:6px 9px;font-size:12px;margin-top:4px">측정 종료</button></span></div>`).join(''):'<div class="muted">추가 시술 내역이 없어요.</div>';
+ document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{let a=addons[+b.dataset.stop];if(a.started){a.actualMs=Date.now()-a.started;a.started=0;render()}});
+ if(session){$('elapsed').textContent=elapsed(Date.now()-session.start);$('estimate').textContent='예상 종료 시간: '+new Date(session.start+t.mins*60000).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});$('start').disabled=true;$('finish').disabled=false}
+}
+function add(name,price,mins){if(!session){alert('먼저 시술 시작을 눌러줘!');return}let a=addons.find(x=>x.name===name&&x.started);if(a){a.count++;a.price+=price;a.mins+=mins}else addons.push({name,price,mins,count:1,started:Date.now(),actualMs:0});render()}
+$('start').onclick=()=>{if(!$('service').value.trim()){alert('시술명을 입력해줘.');return}session={start:Date.now(),name:$('service').value,base:Number($('base').value)||0,baseMins:Number($('minutes').value)||0};tick=setInterval(render,1000);render()};
+$('wrap').onclick=()=>add('랩핑',5000,10);$('extend').onclick=()=>add('연장 1개',8000,10);
+$('finish').onclick=()=>{if(!session)return;if(!confirm('시술을 종료하고 매출에 기록할까?'))return;let end=Date.now();addons.forEach(a=>{if(a.started){a.actualMs=end-a.started;a.started=0}});let t=totals();records.unshift({name:session.name,start:session.start,end,price:t.price,mins:t.mins,addons:JSON.parse(JSON.stringify(addons))});save();session=null;addons=[];clearInterval(tick);$('elapsed').textContent='00:00:00';$('estimate').textContent='예상 종료 시간: -';$('start').disabled=false;$('finish').disabled=true;$('service').value='';$('base').value='';$('minutes').value='';render();alert('매출 기록 완료!')};
+function renderStats(){let now=new Date(),day=now.toLocaleDateString('ko-KR'),month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');let today=0,mon=0;records.forEach(r=>{let d=new Date(r.end);if(d.toLocaleDateString('ko-KR')===day)today+=r.price;if(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')===month)mon+=r.price});$('today').textContent=money(today);$('month').textContent=money(mon);$('history').innerHTML=records.slice(0,20).map(r=>`<div class="item"><span>${r.name}<br><small class="muted">${new Date(r.end).toLocaleString('ko-KR')}</small></span><b>${money(r.price)}</b></div>`).join('')||'<div class="muted">완료된 시술 기록이 없어요.</div>'}
+$('clear').onclick=()=>{if(confirm('모든 매출 기록을 삭제할까?')){records=[];save()}};
+render();renderStats();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+</script></body></html>

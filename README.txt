@@ -1,0 +1,1 @@
+네일 타임 매니저 웹앱 파일입니다. GitHub 저장소 루트에 압축을 푼 파일 5개(index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png)를 모두 업로드하세요. 이후 Settings > Pages > Deploy from a branch > main / (root) > Save로 공개할 수 있습니다.

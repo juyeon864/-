@@ -36,14 +36,12 @@ button:disabled{opacity:.45}
 <h1>네일 타임 매니저 💅</h1><div class="sub">시술 시간과 추가금액을 간편하게 기록해요</div>
 <section class="card">
 <b>메인 시술 선택</b>
-<p class="muted">버튼을 누르면 시술명이 자동으로 입력돼. 금액과 예상 시간은 직접 입력하거나 수정하면 돼.</p>
+<p class="muted">원하는 시술을 선택하면 기본 금액과 시간이 자동으로 설정돼요. 필요하면 아래 +·− 버튼으로 조정할 수 있어요.</p>
 <div class="btns service-options" style="margin:10px 0 12px">
 <button type="button" class="service-choice selected" data-service="손 원톤" data-price="28000" data-minutes="60" data-default="true">손 원톤<br><small>28,000원 · 60분</small></button>
 <button type="button" class="service-choice" data-service="손 아트" data-price="33000" data-minutes="90">손 아트<br><small>33,000원 · 90분</small></button>
 <button type="button" class="service-choice" data-service="발 원톤" data-price="35000" data-minutes="60">발 원톤<br><small>35,000원 · 60분</small></button>
 <button type="button" class="service-choice" data-service="발 아트" data-price="45000" data-minutes="90">발 아트<br><small>45,000원 · 90분</small></button>
-<button type="button" class="service-choice" data-service="기존 젤 제거 + 손 원톤">제거 + 원톤</button>
-<button type="button" class="service-choice" data-service="젤 제거 + 케어 + 손 원톤">제거 + 케어 + 원톤</button>
 </div>
 <label>선택한 메인 시술</label><input id="service" value="손 원톤" placeholder="위 버튼에서 메인 시술을 선택해줘" readonly>
 <div class="row">
@@ -76,7 +74,7 @@ function elapsed(ms){let s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/
 function totals(){return {price:(Number($('base').value)||0)+addons.reduce((a,x)=>a+x.price,0),mins:(Number($('minutes').value)||0)+addons.reduce((a,x)=>a+x.mins,0)}}
 function render(){
  let t=totals();$('total').textContent=money(t.price);$('totalmins').textContent=t.mins+'분';
- $('addons').innerHTML=addons.length?addons.map((a,i)=>`<div class="item"><span>${a.name} ${a.count>1?'×'+a.count:''}<br><small class="muted">${a.started?'측정 중':'추가됨'}</small></span><span>${money(a.price)}<br><button data-stop="${i}" style="padding:6px 9px;font-size:12px;margin-top:4px">측정 종료</button></span></div>`).join(''):'<div class="muted">추가 시술 내역이 없어요.</div>';
+ $('addons').innerHTML=addons.length?addons.map((a,i)=>`<div class="item"><span>${a.name} ${a.count>1?'×'+a.count:''}<br><small class="muted">${a.started?'측정 중':'추가됨'}</small></span><span>${money(a.price)}<br>${a.started?`<button data-stop="${i}" style="padding:6px 9px;font-size:12px;margin-top:4px">측정 종료</button>`:`<small class="muted">측정 완료</small>`}</span></div>`).join(''):'<div class="muted">추가 시술 내역이 없어요.</div>';
  document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>{let a=addons[+b.dataset.stop];if(a.started){a.actualMs=Date.now()-a.started;a.started=0;render()}});
  if(session){$('elapsed').textContent=elapsed(Date.now()-session.start);$('estimate').textContent='예상 종료 시간: '+new Date(session.start+t.mins*60000).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});$('start').disabled=true;$('finish').disabled=false}
 }
@@ -94,5 +92,5 @@ $('finish').onclick=()=>{if(!session)return;if(!confirm('시술을 종료하고 
 function renderStats(){let now=new Date(),day=now.toLocaleDateString('ko-KR'),month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');let today=0,mon=0;records.forEach(r=>{let d=new Date(r.end);if(d.toLocaleDateString('ko-KR')===day)today+=r.price;if(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')===month)mon+=r.price});$('today').textContent=money(today);$('month').textContent=money(mon);$('history').innerHTML=records.slice(0,20).map(r=>`<div class="item"><span>${r.name}<br><small class="muted">${new Date(r.end).toLocaleString('ko-KR')}</small></span><b>${money(r.price)}</b></div>`).join('')||'<div class="muted">완료된 시술 기록이 없어요.</div>'}
 $('clear').onclick=()=>{if(confirm('모든 매출 기록을 삭제할까?')){records=[];save()}};
 setSessionControls(false);render();renderStats();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?ver=20261207-final',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{}));
 </script></body></html>

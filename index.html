@@ -24,19 +24,38 @@ button.primary{background:var(--pink);color:white}.btns{display:flex;gap:8px;fle
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:#fff4f7;padding:13px;border-radius:13px}
 .stat b{display:block;font-size:21px;margin-top:5px}
 button:disabled{opacity:.45}
+.service-choice{background:#f8edf1;border:1px solid var(--line);min-height:54px}
+.service-choice.selected{background:var(--pink);color:white;border-color:var(--pink)}
+.service-choice small{font-size:11px;font-weight:500}
+.stepper{display:flex;align-items:center;gap:5px}
+.stepper button{flex:0 0 40px;padding:10px 0;font-size:21px;background:#f5e4ea}
+.stepper input{min-width:0;text-align:center;padding:10px 2px;font-weight:700}
 </style>
 </head>
 <body><main>
 <h1>네일 타임 매니저 💅</h1><div class="sub">시술 시간과 추가금액을 간편하게 기록해요</div>
 <section class="card">
-<label>기본 시술명</label><input id="service" placeholder="예: 원톤 젤네일">
-<div class="row"><div><label>기본 금액 (원)</label><input id="base" type="number" inputmode="numeric" placeholder="예: 50000"></div><div><label>예상 시술 시간 (분)</label><input id="minutes" type="number" inputmode="numeric" placeholder="예: 80"></div></div>
+<b>메인 시술 선택</b>
+<p class="muted">버튼을 누르면 시술명이 자동으로 입력돼. 금액과 예상 시간은 직접 입력하거나 수정하면 돼.</p>
+<div class="btns service-options" style="margin:10px 0 12px">
+<button type="button" class="service-choice selected" data-service="손 원톤" data-price="28000" data-minutes="60" data-default="true">손 원톤<br><small>28,000원 · 60분</small></button>
+<button type="button" class="service-choice" data-service="손 아트" data-price="33000" data-minutes="90">손 아트<br><small>33,000원 · 90분</small></button>
+<button type="button" class="service-choice" data-service="발 원톤" data-price="35000" data-minutes="60">발 원톤<br><small>35,000원 · 60분</small></button>
+<button type="button" class="service-choice" data-service="발 아트" data-price="45000" data-minutes="90">발 아트<br><small>45,000원 · 90분</small></button>
+<button type="button" class="service-choice" data-service="기존 젤 제거 + 손 원톤">제거 + 원톤</button>
+<button type="button" class="service-choice" data-service="젤 제거 + 케어 + 손 원톤">제거 + 케어 + 원톤</button>
+</div>
+<label>선택한 메인 시술</label><input id="service" value="손 원톤" placeholder="위 버튼에서 메인 시술을 선택해줘" readonly>
+<div class="row">
+<div><label>기본 금액</label><div class="stepper"><button type="button" id="priceDown" aria-label="금액 1000원 낮추기">−</button><input id="base" type="number" inputmode="numeric" value="28000" readonly><button type="button" id="priceUp" aria-label="금액 1000원 높이기">＋</button></div><div class="muted">1,000원 단위</div></div>
+<div><label>예상 시술 시간</label><div class="stepper"><button type="button" id="timeDown" aria-label="시간 10분 줄이기">−</button><input id="minutes" type="number" inputmode="numeric" value="60" readonly><button type="button" id="timeUp" aria-label="시간 10분 늘리기">＋</button></div><div class="muted">10분 단위</div></div>
+</div>
 <div class="btns" style="margin-top:14px"><button class="primary" id="start">시술 시작</button><button id="finish" disabled>시술 종료·결제</button></div>
 <div class="big" id="elapsed">00:00:00</div><div class="muted" id="estimate">예상 종료 시간: -</div>
 </section>
 <section class="card">
 <b>추가 시술 빠른 추가</b><p class="muted">버튼을 누르면 금액과 예상 시간이 자동으로 더해져요.</p>
-<div class="btns"><button id="wrap">랩핑 +5,000원 · 10분</button><button id="extend">연장 1개 +8,000원 · 10분</button></div>
+<div class="btns"><button id="wrap">랩핑 +5,000원 · 10분</button><button id="extend">연장 1개 +8,000원 · 10분</button><button id="gelremove">젤 제거 +5,000원 · 20분</button></div>
 <div id="addons" style="margin-top:10px"><div class="muted">추가 시술 내역이 없어요.</div></div>
 </section>
 <section class="card">
@@ -62,11 +81,18 @@ function render(){
  if(session){$('elapsed').textContent=elapsed(Date.now()-session.start);$('estimate').textContent='예상 종료 시간: '+new Date(session.start+t.mins*60000).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});$('start').disabled=true;$('finish').disabled=false}
 }
 function add(name,price,mins){if(!session){alert('먼저 시술 시작을 눌러줘!');return}let a=addons.find(x=>x.name===name&&x.started);if(a){a.count++;a.price+=price;a.mins+=mins}else addons.push({name,price,mins,count:1,started:Date.now(),actualMs:0});render()}
-$('start').onclick=()=>{if(!$('service').value.trim()){alert('시술명을 입력해줘.');return}session={start:Date.now(),name:$('service').value,base:Number($('base').value)||0,baseMins:Number($('minutes').value)||0};tick=setInterval(render,1000);render()};
-$('wrap').onclick=()=>add('랩핑',5000,10);$('extend').onclick=()=>add('연장 1개',8000,10);
-$('finish').onclick=()=>{if(!session)return;if(!confirm('시술을 종료하고 매출에 기록할까?'))return;let end=Date.now();addons.forEach(a=>{if(a.started){a.actualMs=end-a.started;a.started=0}});let t=totals();records.unshift({name:session.name,start:session.start,end,price:t.price,mins:t.mins,addons:JSON.parse(JSON.stringify(addons))});save();session=null;addons=[];clearInterval(tick);$('elapsed').textContent='00:00:00';$('estimate').textContent='예상 종료 시간: -';$('start').disabled=false;$('finish').disabled=true;$('service').value='';$('base').value='';$('minutes').value='';render();alert('매출 기록 완료!')};
+function setStepValue(id,delta,min){if(session)return;let el=$(id);el.value=Math.max(min,(Number(el.value)||0)+delta);render()}
+$('priceDown').onclick=()=>setStepValue('base',-1000,0);
+$('priceUp').onclick=()=>setStepValue('base',1000,0);
+$('timeDown').onclick=()=>setStepValue('minutes',-10,10);
+$('timeUp').onclick=()=>setStepValue('minutes',10,10);
+function setSessionControls(disabled){['priceDown','priceUp','timeDown','timeUp'].forEach(id=>$(id).disabled=disabled);document.querySelectorAll('.service-choice').forEach(b=>b.disabled=disabled)}
+document.querySelectorAll('.service-choice').forEach(b=>b.onclick=()=>{if(session)return;document.querySelectorAll('.service-choice').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');$('service').value=b.dataset.service;if(b.dataset.price){$('base').value=b.dataset.price;$('minutes').value=b.dataset.minutes}render()});
+$('start').onclick=()=>{if(!$('service').value.trim()){alert('메인 시술을 선택해줘.');return}session={start:Date.now(),name:$('service').value,base:Number($('base').value)||0,baseMins:Number($('minutes').value)||0};setSessionControls(true);tick=setInterval(render,1000);render()};
+$('wrap').onclick=()=>add('랩핑',5000,10);$('extend').onclick=()=>add('연장 1개',8000,10);$('gelremove').onclick=()=>add('젤 제거',5000,20);
+$('finish').onclick=()=>{if(!session)return;if(!confirm('시술을 종료하고 매출에 기록할까?'))return;let end=Date.now();addons.forEach(a=>{if(a.started){a.actualMs=end-a.started;a.started=0}});let t=totals();records.unshift({name:session.name,start:session.start,end,price:t.price,mins:t.mins,addons:JSON.parse(JSON.stringify(addons))});save();session=null;addons=[];clearInterval(tick);$('elapsed').textContent='00:00:00';$('estimate').textContent='예상 종료 시간: -';$('start').disabled=false;$('finish').disabled=true;$('service').value='손 원톤';$('base').value='28000';$('minutes').value='60';document.querySelectorAll('.service-choice').forEach(x=>x.classList.toggle('selected',x.dataset.default==='true'));setSessionControls(false);render();alert('매출 기록 완료!')};
 function renderStats(){let now=new Date(),day=now.toLocaleDateString('ko-KR'),month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');let today=0,mon=0;records.forEach(r=>{let d=new Date(r.end);if(d.toLocaleDateString('ko-KR')===day)today+=r.price;if(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')===month)mon+=r.price});$('today').textContent=money(today);$('month').textContent=money(mon);$('history').innerHTML=records.slice(0,20).map(r=>`<div class="item"><span>${r.name}<br><small class="muted">${new Date(r.end).toLocaleString('ko-KR')}</small></span><b>${money(r.price)}</b></div>`).join('')||'<div class="muted">완료된 시술 기록이 없어요.</div>'}
 $('clear').onclick=()=>{if(confirm('모든 매출 기록을 삭제할까?')){records=[];save()}};
-render();renderStats();
+setSessionControls(false);render();renderStats();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
 </script></body></html>
